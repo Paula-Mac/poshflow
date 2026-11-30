@@ -89,7 +89,7 @@ function Home({ onSample, onSetup }: { onSample: () => void; onSetup: () => void
       <h1>Make your desk work as hard as you do.</h1>
       <p className="lede">
         Crunching numbers, creating or on camera, where you sit shapes how you look and feel.
-        PoshFlow checks thousands of possible desk positions in your room and scores each one to find your best spot,
+        PoshFlow tries every layout your room allows, before you lift a thing, and shows you your desk's best spot
         using the furniture you already own. <strong>Is your desk working for you?</strong>
       </p>
       <div className="cta">
@@ -100,7 +100,7 @@ function Home({ onSample, onSetup }: { onSample: () => void; onSetup: () => void
 
       <section className="how">
         <div><span>1</span><h3>Measure your room</h3><p>Size, door, windows and the furniture you own. Custom sizes welcome.</p></div>
-        <div><span>2</span><h3>We test every spot</h3><p>Thousands of desk positions, scored on five rules that usually pull against each other: door, backing, glare, backdrop and walkway.</p></div>
+        <div><span>2</span><h3>We try every layout</h3><p>Every spot your desk could go, scored on five rules that usually pull against each other. No heavy lifting, no scuffed walls.</p></div>
         <div><span>3</span><h3>Get your blueprint</h3><p>Your before and after score, a floor plan, and why it works, in plain English.</p></div>
       </section>
     </main>
@@ -391,7 +391,7 @@ function Results({ room, setRoom, isSample, session, onEdit, onRooms }: {
         </>}
         {aiState === 'fallback' && <>
           <h2>Door in view, light from the side</h2>
-          <p>We scored thousands of desk positions in your room, and this one came out on top across all five rules. The breakdown below shows where every point comes from.</p>
+          <p>We tried every spot your desk could go in this room, and this one came out on top across all five rules. The breakdown below shows where every point comes from.</p>
         </>}
       </section>
 
