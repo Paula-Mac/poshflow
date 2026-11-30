@@ -27,3 +27,9 @@ drop policy if exists "delete own rooms" on public.rooms;
 create policy "delete own rooms" on public.rooms for delete using (auth.uid() = user_id);
 
 create index if not exists rooms_user_created on public.rooms (user_id, created_at desc);
+
+-- Table permissions for signed-in users. Newer Supabase projects do not grant these
+-- automatically; without them saving fails with "permission denied for table rooms".
+-- Row-level security above still limits each person to their own rooms.
+grant usage on schema public to authenticated;
+grant select, insert, delete on public.rooms to authenticated;

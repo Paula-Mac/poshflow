@@ -30,6 +30,18 @@ export default function App() {
   const [units, setUnits] = useState<Units>('metric');
   const [session, setSession] = useState<Session | null>(null);
   const [isSample, setIsSample] = useState(() => !loadRoom());
+  // Each screen change adds a browser history entry, so the phone's back gesture
+  // and the browser back button step back through PoshFlow instead of leaving it.
+  const go = (s: Screen) => { try { history.pushState({ poshflow: s }, ''); } catch { /* ignore */ } setScreen(s); window.scrollTo(0, 0); };
+  useEffect(() => {
+    try { history.replaceState({ poshflow: screen }, ''); } catch { /* ignore */ }
+    const onPop = (e: PopStateEvent) => { const s = e.state?.poshflow as Screen | undefined; setScreen(s ?? 'home'); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // My rooms and Privacy are only reached through go(), so the previous history entry is always a PoshFlow screen.
+  const back = () => { if (history.state?.poshflow && history.length > 1) history.back(); else go(loadRoom() ? 'results' : 'home'); };
 
   useEffect(() => {
     if (!supabase) return;
@@ -47,32 +59,32 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <button className="brand" onClick={() => setScreen('home')} aria-label="PoshFlow home">
+        <button className="brand" onClick={() => go('home')} aria-label="PoshFlow home">
           <span className="brand-mark" aria-hidden>◱</span> PoshFlow
         </button>
         <nav>
-          {supabase && session && <button className="link" onClick={() => setScreen('rooms')}>My rooms</button>}
-          <button className="link" onClick={() => setScreen('privacy')}>Privacy</button>
+          {supabase && session && <button className="link" onClick={() => go('rooms')}>My rooms</button>}
+          <button className="link" onClick={() => go('privacy')}>Privacy</button>
         </nav>
       </header>
 
       {screen === 'home' && (
         <Home
-          onSample={() => { setRoom(SAMPLE_ROOM); setIsSample(true); setScreen('results'); }}
-          onSetup={() => { setIsSample(false); setScreen('setup'); }}
+          onSample={() => { setRoom(SAMPLE_ROOM); setIsSample(true); go('results'); }}
+          onSetup={() => { setIsSample(false); go('setup'); }}
         />
       )}
       {screen === 'setup' && (
         <Setup room={room} units={units} setUnits={setUnits}
-          onDone={r => { setRoom(r); setIsSample(false); setScreen('results'); }}
-          onBack={() => setScreen('home')} />
+          onDone={r => { setRoom(r); setIsSample(false); go('results'); }}
+          onBack={() => go('home')} />
       )}
       {screen === 'results' && (
         <Results room={room} setRoom={setRoom} isSample={isSample} session={session}
-          onEdit={() => setScreen('setup')} onRooms={() => setScreen('rooms')} />
+          onEdit={() => go('setup')} onRooms={() => go('rooms')} />
       )}
-      {screen === 'rooms' && <MyRooms session={session} onOpen={r => { setRoom(r); setIsSample(false); setScreen('results'); }} />}
-      {screen === 'privacy' && <Privacy session={session} />}
+      {screen === 'rooms' && <MyRooms session={session} onBack={back} onOpen={r => { setRoom(r); setIsSample(false); go('results'); }} />}
+      {screen === 'privacy' && <Privacy session={session} onBack={back} />}
 
       <footer className="foot">
         PoshFlow · AI Home Office Makeover Blueprint · Layout guidance only. Check your measurements before moving heavy furniture.
@@ -610,16 +622,17 @@ function SaveBlock({ room, current, chosen, ai, backdrop, session, onRooms }: {
 /* ---------------- My rooms + privacy ---------------- */
 interface SavedRoom { id: string; name: string; room: Room; before_score: number; after_score: number; created_at: string }
 
-function MyRooms({ session, onOpen }: { session: Session | null; onOpen: (r: Room) => void }) {
+function MyRooms({ session, onOpen, onBack }: { session: Session | null; onOpen: (r: Room) => void; onBack: () => void }) {
   const [rows, setRows] = useState<SavedRoom[] | null>(null);
   useEffect(() => {
     if (!supabase || !session) return;
     supabase.from('rooms').select('id,name,room,before_score,after_score,created_at').order('created_at', { ascending: false })
       .then(({ data }) => setRows((data as SavedRoom[]) ?? []));
   }, [session]);
-  if (!supabase || !session) return <main className="results"><section className="card"><h2>My rooms</h2><p>Sign in from a results page to save rooms.</p></section></main>;
+  if (!supabase || !session) return <main className="results"><button className="link backlink" onClick={onBack}>← Back</button><section className="card"><h2>My rooms</h2><p>Sign in from a results page to save rooms.</p></section></main>;
   return (
     <main className="results">
+      <button className="link backlink" onClick={onBack}>← Back</button>
       <section className="card">
         <h2>My rooms</h2>
         {rows === null && <p className="shimmer">Loading…</p>}
@@ -637,7 +650,7 @@ function MyRooms({ session, onOpen }: { session: Session | null; onOpen: (r: Roo
   );
 }
 
-function Privacy({ session }: { session: Session | null }) {
+function Privacy({ session, onBack }: { session: Session | null; onBack: () => void }) {
   const [msg, setMsg] = useState('');
   const [confirm, setConfirm] = useState(false);
   const del = async () => {
@@ -649,6 +662,7 @@ function Privacy({ session }: { session: Session | null }) {
   };
   return (
     <main className="results">
+      <button className="link backlink" onClick={onBack}>← Back</button>
       <section className="card">
         <h2>Privacy</h2>
         <ul className="plain">
