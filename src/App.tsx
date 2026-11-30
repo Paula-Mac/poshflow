@@ -13,6 +13,8 @@ type Units = 'metric' | 'imperial';
 
 const WALLS: Wall[] = ['N', 'E', 'S', 'W'];
 const WALL_NAME: Record<Wall, string> = { N: 'North', E: 'East', S: 'South', W: 'West' };
+const OPPOSITE: Record<Wall, Wall> = { N: 'S', E: 'W', S: 'N', W: 'E' };
+const LEFT_OF: Record<Wall, Wall> = { N: 'W', E: 'N', S: 'E', W: 'S' }; // wall on your left when facing a direction
 const POS_NAME: Record<Pos, string> = { start: 'Left / top', middle: 'Middle', end: 'Right / bottom' };
 const FACING = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const facingName = (angle: number) => FACING[Math.round(angle / 45) % 8];
@@ -112,6 +114,7 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
   const [step, setStep] = useState(0);
   const [r, setR] = useState<Room>(room);
   const [locMsg, setLocMsg] = useState('');
+  const [facing, setFacing] = useState<Wall | null>(null);
   const big = units === 'metric' ? 100 : 30.48;   // cm per m / ft
   const small = units === 'metric' ? 1 : 2.54;    // cm per cm / in
   const bigU = units === 'metric' ? 'm' : 'ft';
@@ -185,6 +188,23 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
       {step === 1 && (
         <section className="card">
           <h2>Door and windows</h2>
+          <details className="orient" open={!facing}>
+            <summary>Not sure which wall is which?</summary>
+            <ol>
+              <li>Stand in the doorway, facing into the room.</li>
+              <li>Open your phone's compass (iPhone: the Compass app; Android: Google Maps, tap the blue dot) and see which way you're facing.</li>
+              <li>Tap it below. We'll set your door and tell you which wall is which.</li>
+            </ol>
+            <div className="seg four" role="group" aria-label="Direction you face from the doorway">
+              {WALLS.map(w => <button key={w} className={facing === w ? 'on' : ''}
+                onClick={() => { setFacing(w); setR({ ...r, door: { ...r.door, wall: OPPOSITE[w] } }); }}>{WALL_NAME[w]}</button>)}
+            </div>
+            {facing && <p className="map">
+              Facing in from the door: the wall <b>ahead</b> is {WALL_NAME[facing]}, on your <b>left</b> is {WALL_NAME[LEFT_OF[facing]]},
+              on your <b>right</b> is {WALL_NAME[OPPOSITE[LEFT_OF[facing]]]}, and the door is on the {WALL_NAME[OPPOSITE[facing]]} wall.
+              Use the same walls for your windows and wardrobe.
+            </p>}
+          </details>
           <p className="hint">North is at the top of the plan. On the north and south walls, positions run left to right. On the east and west walls, top to bottom.</p>
           <OpeningPicker label="Door" value={r.door} onChange={o => setOpening('door', o)} />
           {r.windows.map((w, i) => (
@@ -237,6 +257,7 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
           </div>
           {r.wardrobe && <>
             <p className="hint">Wardrobes stay put. We keep your desk and chair clear of it, with room to open the doors.</p>
+            {facing && <p className="hint">From the doorway: {WALL_NAME[LEFT_OF[facing]]} is on your left, {WALL_NAME[OPPOSITE[LEFT_OF[facing]]]} on your right, {WALL_NAME[facing]} straight ahead.</p>}
             <OpeningPicker label="Wardrobe" value={r.wardrobe} onChange={o => setR({ ...r, wardrobe: { ...r.wardrobe!, ...o } })} />
             <div className="seg" role="group" aria-label="Wardrobe doors">
               <button className={(r.wardrobeDoors ?? 'sliding') === 'sliding' ? 'on' : ''} onClick={() => setR({ ...r, wardrobeDoors: 'sliding' })}>Sliding doors</button>
