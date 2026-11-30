@@ -7,7 +7,10 @@ export type Pos = 'start' | 'middle' | 'end';
 export type Hemisphere = 'southern' | 'northern';
 
 export interface Opening { wall: Wall; pos: Pos; width: number }
-export interface Item { type: 'bookcase' | 'cabinet' | 'armchair'; w: number; d: number }
+export interface Item { type: 'bookcase' | 'cabinet' | 'tallcabinet' | 'armchair'; w: number; d: number }
+/** 'cabinet' = low 2-drawer unit that lives under or beside the desk; 'tallcabinet' stands against a wall. */
+export const ITEM_LABEL: Record<Item['type'], string> = { bookcase: 'bookcase', cabinet: '2-drawer cabinet', tallcabinet: 'tall filing cabinet', armchair: 'armchair' };
+const isTall = (t: Item['type']) => t === 'bookcase' || t === 'tallcabinet';
 
 export interface Room {
   width: number;   // East–West, cm
@@ -20,6 +23,8 @@ export interface Room {
   currentWall: Wall; // wall the desk is against now (user faces it)
   /** Built-in or freestanding wardrobe against a wall. Fixed: the engine never moves it. */
   wardrobe?: Opening | null;
+  /** Sliding doors need less space in front than hinged (outward-opening) doors. Default sliding. */
+  wardrobeDoors?: 'sliding' | 'hinged';
 }
 
 export interface Vec { x: number; y: number }
@@ -49,7 +54,7 @@ const CHAIR_GAP = 35;      // chair centre behind the desk's user edge
 const CLEARANCE = 90;      // space needed behind the desk for the chair
 const WALK_RADIUS = 37;    // half of a 75 cm walkway
 export const WARDROBE_DEPTH = 60;   // typical wardrobe depth
-export const WARDROBE_FRONT = 60;   // space kept clear to open its doors / drawers
+export const WARDROBE_FRONT = { sliding: 50, hinged: 70 }; // space kept clear to reach in / swing the doors
 
 // ---------- geometry helpers ----------
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -100,7 +105,7 @@ export function doorSwing(room: Room) {
 export function wardrobeZones(room: Room) {
   if (!room.wardrobe) return null;
   const s = openingSegment(room, room.wardrobe);
-  const D = WARDROBE_DEPTH, F = WARDROBE_FRONT, W = room.width, L = room.length;
+  const D = WARDROBE_DEPTH, F = WARDROBE_FRONT[room.wardrobeDoors ?? 'sliding'], W = room.width, L = room.length;
   switch (room.wardrobe.wall) {
     case 'N': return { body: { x0: s.a, y0: 0, x1: s.b, y1: D }, front: { x0: s.a, y0: D, x1: s.b, y1: D + F } };
     case 'S': return { body: { x0: s.a, y0: L - D, x1: s.b, y1: L }, front: { x0: s.a, y0: L - D - F, x1: s.b, y1: L - D } };
@@ -227,10 +232,10 @@ function ruleDoor(room: Room, p: Placement, chair: Vec): RuleResult {
 function ruleBacking(room: Room, p: Placement, chair: Vec, items: PlacedItem[]): RuleResult {
   const back = dirVec(p.angle + 180);
   const hit = castRay(room, chair, back);
-  const blocker = rayHitsItem(chair, back, items.filter(i => i.type === 'bookcase' || i.type === 'cabinet'), Math.min(hit.t, 120));
+  const blocker = rayHitsItem(chair, back, items.filter(i => isTall(i.type)), Math.min(hit.t, 120));
   const wd = rayHitsWardrobe(room, chair, back, Math.min(hit.t, 120));
   let points: number, reason: string;
-  if (blocker) { points = 20; reason = `Your ${blocker.item.type} sits right behind you — solid backing.`; }
+  if (blocker) { points = 20; reason = `Your ${ITEM_LABEL[blocker.item.type]} sits right behind you — solid backing.`; }
   else if (wd !== null) { points = 20; reason = 'Your wardrobe is behind you — solid backing, with room left to open its doors.'; }
   else {
     const op = openingAt(room, hit.wall, hit.along, 5);
@@ -424,7 +429,8 @@ export function placeItems(room: Room, p: Placement): { placed: PlacedItem[]; un
   const fixed: ORect[] = [deskRect(p), clearanceRect(p), axisRect(sw.x0, sw.y0, sw.x1, sw.y1)];
   const wz = wardrobeZones(room);
   if (wz) fixed.push(boxRect(wz.body), boxRect(wz.front));
-  const order = [...room.items].sort((a, b) => (a.type === 'bookcase' ? -1 : b.type === 'bookcase' ? 1 : 0));
+  // the low 2-drawer cabinet tucks under or beside the desk, so it takes no wall space
+  const order = room.items.filter(i => i.type !== 'cabinet').sort((a, b) => (a.type === 'bookcase' ? -1 : b.type === 'bookcase' ? 1 : 0));
   // aim point for the bookcase: straight behind the chair on the wall
   const back = dirVec(p.angle + 180);
   const backHit = castRay(room, chair, back);
@@ -441,10 +447,10 @@ export function placeItems(room: Room, p: Placement): { placed: PlacedItem[]; un
         const r = orect(c, angle, it.w, it.d);
         if (fixed.some(f => rectsOverlap(r, f))) continue;
         if (placed.some(o => rectsOverlap(r, orect({ x: o.cx, y: o.cy }, o.angle, o.w, o.d)))) continue;
-        // bookcases are tall: keep them out of window spans
-        if (it.type === 'bookcase' && openingAt(room, wall, t - it.w / 2, 0) === 'window') continue;
-        if (it.type === 'bookcase' && openingAt(room, wall, t + it.w / 2, 0) === 'window') continue;
-        if (it.type === 'bookcase' && openingAt(room, wall, t, 0) === 'window') continue;
+        // tall furniture: keep it out of window spans
+        if (isTall(it.type) && openingAt(room, wall, t - it.w / 2, 0) === 'window') continue;
+        if (isTall(it.type) && openingAt(room, wall, t + it.w / 2, 0) === 'window') continue;
+        if (isTall(it.type) && openingAt(room, wall, t, 0) === 'window') continue;
         const cand: PlacedItem = { ...it, cx: c.x, cy: c.y, angle };
         const obstacles = [deskRect(p), ...fixedObstacles(room), ...placed.map(o => orect({ x: o.cx, y: o.cy }, o.angle, o.w, o.d)), r];
         if (!walkPath(room, obstacles, chair)) continue;

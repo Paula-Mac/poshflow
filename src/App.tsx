@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
-  SAMPLE_ROOM, optimise, scoreCurrent, wallLength, wardrobeBlocksDoor,
+  SAMPLE_ROOM, optimise, scoreCurrent, wallLength, wardrobeBlocksDoor, ITEM_LABEL,
   type Room, type Wall, type Pos, type Item, type Scored, type Opening,
 } from './lib/scoring';
 import FloorPlan from './components/FloorPlan';
@@ -213,7 +213,8 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
           {!deskOk && <p className="warn">Desks between 60–300 cm wide and 40–150 cm deep work best.</p>}
           {([
             ['bookcase', 'Bookcase', { type: 'bookcase', w: 80, d: 30 }],
-            ['cabinet', 'Filing cabinet', { type: 'cabinet', w: 45, d: 60 }],
+            ['cabinet', '2-drawer filing cabinet (under or beside the desk)', { type: 'cabinet', w: 45, d: 60 }],
+            ['tallcabinet', 'Tall filing cabinet (stands against a wall)', { type: 'tallcabinet', w: 47, d: 62 }],
             ['armchair', 'Armchair', { type: 'armchair', w: 80, d: 80 }],
           ] as [Item['type'], string, Item][]).map(([type, label, def]) => {
             const it = r.items.find(i => i.type === type);
@@ -234,9 +235,13 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
               onChange={e => setR({ ...r, wardrobe: { ...r.wardrobe!, width: Math.round(+e.target.value * small) } })} />{smallU}</span></label>}
           </div>
           {r.wardrobe && <>
-            <p className="hint">Wardrobes stay put — we keep the desk, chair and walkway clear of it and the space its doors need.</p>
+            <p className="hint">Wardrobes stay put. We keep your desk and chair clear of it, with room to open the doors.</p>
             <OpeningPicker label="Wardrobe" value={r.wardrobe} onChange={o => setR({ ...r, wardrobe: { ...r.wardrobe!, ...o } })} />
-            {wardrobeClash && <p className="warn">The wardrobe would block the door — move it to another wall or position.</p>}
+            <div className="seg" role="group" aria-label="Wardrobe doors">
+              <button className={(r.wardrobeDoors ?? 'sliding') === 'sliding' ? 'on' : ''} onClick={() => setR({ ...r, wardrobeDoors: 'sliding' })}>Sliding doors</button>
+              <button className={r.wardrobeDoors === 'hinged' ? 'on' : ''} onClick={() => setR({ ...r, wardrobeDoors: 'hinged' })}>Doors open outwards</button>
+            </div>
+            {wardrobeClash && <p className="warn">The wardrobe sits where your room door swings open — move it along the wall or to another wall.</p>}
             {!wardrobeOk && <p className="warn">Wardrobes between 50 cm and the length of the wall work best.</p>}
             <MiniPlan room={r} />
           </>}
@@ -302,7 +307,7 @@ function Results({ room, setRoom, isSample, session, onEdit, onRooms }: {
     let live = true;
     setAi(null); setAiState('loading');
     callAI<Explain>('explain', {
-      room: { width: room.width, length: room.length, hemisphere: room.hemisphere, door: room.door, windows: room.windows, desk: room.desk, wardrobe: room.wardrobe ?? null },
+      room: { width: room.width, length: room.length, hemisphere: room.hemisphere, door: room.door, windows: room.windows, desk: room.desk, wardrobe: room.wardrobe ?? null, wardrobeDoors: room.wardrobe ? (room.wardrobeDoors ?? 'sliding') : null },
       current: summarise(current),
       options: options.map(summarise),
       priority: 'daily video calls plus focused work',
@@ -382,7 +387,8 @@ function Results({ room, setRoom, isSample, session, onEdit, onRooms }: {
             );
           })}
         </ul>
-        {chosen.unplaced.length > 0 && <p className="warn">Couldn't fit: {chosen.unplaced.map(u => u.type).join(', ')} — without blocking the walkway. Consider another room for it.</p>}
+        {room.items.some(i => i.type === 'cabinet') && <p className="hint">Your 2-drawer cabinet tucks under or beside the desk, so it isn't drawn on the plan.</p>}
+        {chosen.unplaced.length > 0 && <p className="warn">Couldn't fit: {chosen.unplaced.map(u => ITEM_LABEL[u.type]).join(', ')} — without blocking the walkway. Consider another room for it.</p>}
       </section>
 
       <BackdropCheck room={room} chosen={chosen} onResult={setBackdrop} />
@@ -491,7 +497,7 @@ function Upgrades({ room, chosen, backdrop, onHighlight }: { room: Room; chosen:
     setState('loading');
     try {
       const out = await callAI<Upgrade[]>('upgrades', {
-        room: { width: room.width, length: room.length, hemisphere: room.hemisphere, door: room.door, windows: room.windows, items: room.items, wardrobe: room.wardrobe ?? null },
+        room: { width: room.width, length: room.length, hemisphere: room.hemisphere, door: room.door, windows: room.windows, items: room.items, wardrobe: room.wardrobe ?? null, wardrobeDoors: room.wardrobe ? (room.wardrobeDoors ?? 'sliding') : null },
         layout: summarise(chosen),
         backdrop,
         currency: room.hemisphere === 'southern' ? 'NZD' : 'USD',

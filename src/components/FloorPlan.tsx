@@ -1,5 +1,5 @@
 import type { Room, Scored, Wall } from '../lib/scoring';
-import { openingSegment, doorSwing, dirVec, deskRect, walkPath, wardrobeZones, fixedObstacles } from '../lib/scoring';
+import { ITEM_LABEL, openingSegment, doorSwing, dirVec, deskRect, walkPath, wardrobeZones, fixedObstacles } from '../lib/scoring';
 
 interface Props {
   room: Room;
@@ -109,8 +109,8 @@ export default function FloorPlan({ room, layout, highlight, showPath = true }: 
       {/* other furniture */}
       {layout.placedItems.map((it, i) => (
         <g key={i} transform={`translate(${it.cx} ${it.cy}) rotate(${it.angle})`}>
-          <rect x={-it.w / 2} y={-it.d / 2} width={it.w} height={it.d} rx="4" fill={it.type === 'bookcase' ? '#D9C7A7' : it.type === 'armchair' ? '#C9D3DC' : '#E4DCCF'} stroke="#8E7A5A" strokeWidth="1.5" />
-          <text y="4" textAnchor="middle" className="plan-tiny" transform={`rotate(${-it.angle})`}>{it.type}</text>
+          <rect x={-it.w / 2} y={-it.d / 2} width={it.w} height={it.d} rx="4" fill={it.type === 'bookcase' || it.type === 'tallcabinet' ? '#D9C7A7' : it.type === 'armchair' ? '#C9D3DC' : '#E4DCCF'} stroke="#8E7A5A" strokeWidth="1.5" />
+          <text y="4" textAnchor="middle" className="plan-tiny" transform={`rotate(${-it.angle})`}>{ITEM_LABEL[it.type]}</text>
         </g>
       ))}
 
