@@ -188,7 +188,7 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
       {step === 1 && (
         <section className="card">
           <h2>Door and windows</h2>
-          <details className="orient" open={!facing}>
+          <details className="orient" open>
             <summary>Not sure which wall is which?</summary>
             <ol>
               <li>Stand in the doorway, facing into the room.</li>
