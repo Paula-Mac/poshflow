@@ -73,7 +73,7 @@ export default function App() {
       {screen === 'privacy' && <Privacy session={session} />}
 
       <footer className="foot">
-        PoshFlow — AI Home Office Makeover Blueprint · Layout guidance only; check your own measurements before moving heavy furniture.
+        PoshFlow · AI Home Office Makeover Blueprint · Layout guidance only. Check your measurements before moving heavy furniture.
       </footer>
     </div>
   );
@@ -84,21 +84,22 @@ function Home({ onSample, onSetup }: { onSample: () => void; onSetup: () => void
   return (
     <main className="home">
       <p className="eyebrow">AI Home Office Makeover Blueprint</p>
-      <h1>Stop facing the wall.</h1>
+      <h1>Make your desk work as hard as you do.</h1>
       <p className="lede">
-        PoshFlow finds the best spot for your desk — door in view, solid wall behind, no glare, a clean call backdrop —
-        using the furniture you already own.
+        Crunching numbers, creating or on camera, where you sit shapes how you look and feel.
+        PoshFlow checks thousands of possible desk positions in your room and scores each one to find your best spot,
+        using the furniture you already own. <strong>Does your desk work for you?</strong>
       </p>
       <div className="cta">
-        <button className="btn primary" onClick={onSample}>Try a sample room</button>
-        <button className="btn ghost" onClick={onSetup}>Set up my room</button>
+        <button className="btn primary" onClick={onSample}>See a sample room</button>
+        <button className="btn ghost" onClick={onSetup}>Score my room</button>
       </div>
-      <p className="micro">No sign-up needed · Your photos are never stored</p>
+      <p className="micro">No sign-up · Your photos are never stored</p>
 
       <section className="how">
-        <div><span>1</span><h3>Describe your room</h3><p>Size, door, windows and your own desk — custom sizes welcome.</p></div>
-        <div><span>2</span><h3>We test every spot</h3><p>Every position and angle, scored on five rules that usually fight each other.</p></div>
-        <div><span>3</span><h3>Get your blueprint</h3><p>Before → after score, a floor plan, and the reasons in plain English.</p></div>
+        <div><span>1</span><h3>Measure your room</h3><p>Size, door, windows and the furniture you own. Custom sizes welcome.</p></div>
+        <div><span>2</span><h3>We test every spot</h3><p>Thousands of desk positions, scored on five rules that usually pull against each other: door, backing, glare, backdrop and walkway.</p></div>
+        <div><span>3</span><h3>Get your blueprint</h3><p>Your before and after score, a floor plan, and why it works, in plain English.</p></div>
       </section>
     </main>
   );
@@ -171,7 +172,7 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
           {!roomOk && <p className="warn">Rooms between 1.8 m and 12 m each way work best.</p>}
 
           <h3>Where in the world?</h3>
-          <p className="hint">The sun sits in the north for the southern hemisphere and in the south for the northern — it changes where glare comes from.</p>
+          <p className="hint">Sunlight comes from the north in the southern hemisphere and from the south in the northern. It decides where glare comes from.</p>
           <button className="btn ghost small" onClick={useLocation}>📍 Use my location</button>
           {locMsg && <p className="hint">{locMsg}</p>}
           <div className="seg" role="group" aria-label="Hemisphere">
@@ -184,7 +185,7 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
       {step === 1 && (
         <section className="card">
           <h2>Door and windows</h2>
-          <p className="hint">The top of the plan is north. Positions run left→right on the north and south walls, top→bottom on the east and west walls.</p>
+          <p className="hint">North is at the top of the plan. On the north and south walls, positions run left to right. On the east and west walls, top to bottom.</p>
           <OpeningPicker label="Door" value={r.door} onChange={o => setOpening('door', o)} />
           {r.windows.map((w, i) => (
             <div key={i} className="opening">
@@ -202,7 +203,7 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
       {step === 2 && (
         <section className="card">
           <h2>Your furniture</h2>
-          <p className="hint">Use your real sizes — a cut-down or custom desk is fine.</p>
+          <p className="hint">Use your real sizes. Cut-down or custom pieces are fine.</p>
           <div className="furn">
             <strong>Desk</strong>
             <label>Width<span className="unit"><input type="number" inputMode="decimal" value={show(r.desk.w, small, 0)}
@@ -246,7 +247,7 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
             <MiniPlan room={r} />
           </>}
           <h3>Where is your desk now?</h3>
-          <p className="hint">Pick the wall it's pushed against — we'll assume you face that wall.</p>
+          <p className="hint">Pick the wall it's pushed against. We'll assume you face that wall.</p>
           <div className="seg four" role="group" aria-label="Current desk wall">
             {WALLS.map(w => <button key={w} className={r.currentWall === w ? 'on' : ''} onClick={() => setR({ ...r, currentWall: w })}>{WALL_NAME[w]}</button>)}
           </div>
@@ -257,7 +258,7 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
         <button className="btn ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</button>
         {step < 2
           ? <button className="btn primary" disabled={step === 0 && !roomOk} onClick={() => setStep(step + 1)}>Next</button>
-          : <button className="btn primary" disabled={!deskOk || wardrobeClash || !wardrobeOk} onClick={() => onDone(r)}>Find my best layout</button>}
+          : <button className="btn primary" disabled={!deskOk || wardrobeClash || !wardrobeOk} onClick={() => onDone(r)}>Show me the best spot</button>}
       </div>
     </main>
   );
@@ -335,7 +336,7 @@ function Results({ room, setRoom, isSample, session, onEdit, onRooms }: {
 
   return (
     <main className="results">
-      {isSample && <p className="banner">You're viewing a sample room: 3.0 × 3.2 m, desk pushed against the north window. <button className="link" onClick={onEdit}>Use my own room →</button></p>}
+      {isSample && <p className="banner">This is a sample room: 3.0 × 3.2 m, with the desk pushed against the north window. <button className="link" onClick={onEdit}>Try my own room →</button></p>}
 
       <section className="score card">
         <div className="score-row">
@@ -343,7 +344,7 @@ function Results({ room, setRoom, isSample, session, onEdit, onRooms }: {
           <div className="arrow" aria-hidden>→</div>
           <div><p className="eyebrow">PoshFlow</p><p className="num after">{chosen.total}</p></div>
         </div>
-        <p className="score-sub">{gain > 0 ? `+${gain} points by moving the desk you already own.` : 'Your current setup is already close to the best this room allows.'}</p>
+        <p className="score-sub">{gain > 0 ? `+${gain} points by moving the desk you already own.` : 'Good news: your desk is already close to the best spot this room allows.'}</p>
       </section>
 
       <section className="card">
@@ -361,7 +362,7 @@ function Results({ room, setRoom, isSample, session, onEdit, onRooms }: {
 
       <section className="card why">
         <p className="eyebrow">Why this layout {aiState === 'done' && <span className="ai-tag">AI</span>}</p>
-        {aiState === 'loading' && <p className="shimmer">Weighing the trade-offs between your door, light and call backdrop…</p>}
+        {aiState === 'loading' && <p className="shimmer">Weighing up your door, light and call backdrop…</p>}
         {aiState === 'done' && ai && <>
           <h2>{ai.headline}</h2>
           <p>{ai.explanation}</p>
@@ -369,7 +370,7 @@ function Results({ room, setRoom, isSample, session, onEdit, onRooms }: {
         </>}
         {aiState === 'fallback' && <>
           <h2>Door in view, light from the side</h2>
-          <p>This position scored highest across all five rules once every spot and angle in your room was tested. The breakdown below shows exactly where the points come from.</p>
+          <p>We scored thousands of desk positions in your room, and this one came out on top across all five rules. The breakdown below shows where every point comes from.</p>
         </>}
       </section>
 
@@ -430,7 +431,7 @@ function BackdropCheck({ room, chosen, onResult }: { room: Room; chosen: Scored;
     <section className="card">
       <p className="eyebrow">Video call backdrop <span className="ai-tag">AI</span></p>
       <h2>What will your callers see?</h2>
-      <p className="hint">Snap the wall that will be behind your chair in the new layout. We'll point out what distracts and what to fix.</p>
+      <p className="hint">Take a photo of the wall that will be behind your chair. We'll spot what distracts and how to fix it.</p>
       <label className="btn primary file">
         {state === 'done' ? 'Check another photo' : state === 'error' ? 'Use a different photo' : 'Take or upload a photo'}
         <input type="file" accept="image/*" capture="environment"
@@ -438,7 +439,7 @@ function BackdropCheck({ room, chosen, onResult }: { room: Room; chosen: Scored;
       </label>
       <p className="micro">🔒 Your photo is only used for this check and is never stored.</p>
       {preview && <img className="preview" src={preview} alt="Your backdrop photo" />}
-      {state === 'loading' && <p className="shimmer">Checking what your callers see…</p>}
+      {state === 'loading' && <p className="shimmer">Looking at what your callers will see…</p>}
       {state === 'error' && <>
         <p className="warn">{err}</p>
         {lastFile && <button className="btn ghost small" onClick={() => onFile(lastFile)}>Try this photo again</button>}
@@ -510,10 +511,10 @@ function Upgrades({ room, chosen, backdrop, onHighlight }: { room: Room; chosen:
   return (
     <section className="card">
       <p className="eyebrow">Posh on a budget <span className="ai-tag">AI</span></p>
-      <h2>Three upgrades for this room</h2>
-      {state === 'idle' && <><p className="hint">Low-cost touches chosen for your room's light, backdrop and layout{backdrop ? ' — and your photo' : ''}.</p>
-        <button className="btn primary" onClick={run}>Suggest my upgrades</button></>}
-      {state === 'loading' && <p className="shimmer">Choosing upgrades for your room…</p>}
+      <h2>Three affordable upgrades for this room</h2>
+      {state === 'idle' && <><p className="hint">Small touches chosen for your room's light, backdrop and layout{backdrop ? ', and your photo' : ''}.</p>
+        <button className="btn primary" onClick={run}>Show my upgrades</button></>}
+      {state === 'loading' && <p className="shimmer">Picking upgrades for your room…</p>}
       {state === 'error' && <><p className="warn">We couldn't fetch suggestions just now.</p><button className="btn ghost small" onClick={run}>Try again</button></>}
       {state === 'done' && items && (
         <div className="upgrades">
@@ -568,7 +569,7 @@ function SaveBlock({ room, current, chosen, ai, backdrop, session, onRooms }: {
     <section className="card save">
       <h2>Save my blueprint</h2>
       {!session ? <>
-        <p className="hint">Optional. Get a one-tap sign-in link by email — no password.</p>
+        <p className="hint">Optional. We'll email you a one-tap sign-in link, no password needed.</p>
         <div className="inline">
           <input type="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} aria-label="Email" />
           <button className="btn primary" disabled={busy || !email.includes('@')} onClick={sendLink}>Email me a link</button>
