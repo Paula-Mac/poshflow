@@ -88,7 +88,7 @@ function Home({ onSample, onSetup }: { onSample: () => void; onSetup: () => void
       <p className="lede">
         Crunching numbers, creating or on camera, where you sit shapes how you look and feel.
         PoshFlow checks thousands of possible desk positions in your room and scores each one to find your best spot,
-        using the furniture you already own. <strong>Does your desk work for you?</strong>
+        using the furniture you already own. <strong>Is your desk working for you?</strong>
       </p>
       <div className="cta">
         <button className="btn primary" onClick={onSample}>See a sample room</button>
@@ -430,10 +430,10 @@ function BackdropCheck({ room, chosen, onResult }: { room: Room; chosen: Scored;
   return (
     <section className="card">
       <p className="eyebrow">Video call backdrop <span className="ai-tag">AI</span></p>
-      <h2>What will your callers see?</h2>
-      <p className="hint">Take a photo of the wall that will be behind your chair. We'll spot what distracts and how to fix it.</p>
+      <h2>What will callers see from your new spot?</h2>
+      <p className="hint">Before you move anything, stand where your chair goes in the recommended layout, face the way the arrow points, then turn around and photograph the wall behind you. We'll show you how it will look on calls and what to fix.</p>
       <label className="btn primary file">
-        {state === 'done' ? 'Check another photo' : state === 'error' ? 'Use a different photo' : 'Take or upload a photo'}
+        {state === 'done' ? 'Check another photo' : state === 'error' ? 'Use a different photo' : 'Photograph my new backdrop'}
         <input type="file" accept="image/*" capture="environment"
           onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; onFile(f); }} />
       </label>
