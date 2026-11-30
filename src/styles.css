@@ -54,7 +54,7 @@ p { margin: 0 0 .75rem; }
 .how { display: grid; gap: 14px; margin-top: 3rem; }
 .how div { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; position: relative; }
 .how span { position: absolute; top: 16px; right: 18px; font-family: var(--serif); font-size: 2rem; color: var(--gold); line-height: 1; }
-.how h3 { margin-top: 0; }
+.how h3 { margin-top: 0; padding-right: 1.6rem; }
 .how p { color: var(--muted); margin: 0; font-size: .95rem; }
 @media (min-width: 620px) { .how { grid-template-columns: repeat(3, 1fr); } }
 
