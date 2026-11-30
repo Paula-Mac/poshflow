@@ -428,6 +428,39 @@ function BackdropCheck({ room, chosen, onResult }: { room: Room; chosen: Scored;
   );
 }
 
+/** Built-in upgrades used when the AI call fails — chosen from the room's weakest rules. */
+function fallbackUpgrades(room: Room, chosen: Scored): Upgrade[] {
+  const WALL_AT: Wall[] = ['N', 'E', 'S', 'W'];
+  const faced = WALL_AT[Math.round(chosen.placement.angle / 90) % 4];
+  const behind = WALL_AT[(WALL_AT.indexOf(faced) + 2) % 4];
+  const windowWall: Wall | 'desk' =
+    room.windows.find(w => w.wall === faced)?.wall ?? room.windows[0]?.wall ?? faced;
+
+  const ideas: Record<string, Upgrade[]> = {
+    glare: [{ title: 'Sheer blind or curtain', why: 'Softens daylight on your screen without darkening the room.', placement: windowWall, budget: 'under $100' }],
+    backdrop: [
+      { title: 'Warm lamp behind you', why: 'Adds depth and a warm glow to what callers see behind you.', placement: behind, budget: 'under $100' },
+      { title: 'Tall plant in frame', why: 'Breaks up a plain or busy backdrop and makes it feel considered.', placement: behind, budget: 'under $50' },
+    ],
+    backing: [{ title: 'Bookcase or folding screen', why: 'Gives you a solid, tidy wall behind your chair instead of open floor.', placement: behind, budget: 'under $200' }],
+    door: [{ title: 'Small angled desk mirror', why: 'Lets you see the door without turning round.', placement: 'desk', budget: 'under $50' }],
+    walkway: [{ title: 'Wall hooks and slim storage', why: 'Gets bags and clutter off the floor so the path to your chair stays clear.', placement: behind, budget: 'under $50' }],
+  };
+  const extras: Upgrade[] = [
+    { title: 'Warm desk lamp', why: 'Even, front-on light flatters you on calls on dark afternoons.', placement: 'desk', budget: 'under $50' },
+    { title: 'Cable tidy tray', why: 'Hides the cable tangle so your desk looks calm and finished.', placement: 'desk', budget: 'under $50' },
+    { title: 'Textured rug under desk', why: 'Softens echo on calls and zones the desk as its own space.', placement: 'desk', budget: 'under $100' },
+  ];
+
+  const weakest = [...chosen.rules]
+    .filter(r => r.points < r.max)
+    .sort((a, b) => (b.max - b.points) - (a.max - a.points));
+  const out: Upgrade[] = [];
+  for (const r of weakest) for (const u of ideas[r.key] ?? []) if (out.length < 3 && !out.some(o => o.title === u.title)) out.push(u);
+  for (const u of extras) if (out.length < 3) out.push(u);
+  return out;
+}
+
 function Upgrades({ room, chosen, backdrop, onHighlight }: { room: Room; chosen: Scored; backdrop: Backdrop | null; onHighlight: (w: Wall | 'desk' | null) => void }) {
   const [items, setItems] = useState<Upgrade[] | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
@@ -442,8 +475,9 @@ function Upgrades({ room, chosen, backdrop, onHighlight }: { room: Room; chosen:
         backdrop,
         currency: room.hemisphere === 'southern' ? 'NZD' : 'USD',
       });
-      setItems(Array.isArray(out) ? out.slice(0, 3) : []); setState('done');
-    } catch { setState('error'); }
+      const good = Array.isArray(out) ? out.filter(u => u && u.title && u.why).slice(0, 3) : [];
+      setItems(good.length > 0 ? good : fallbackUpgrades(room, chosen)); setState('done');
+    } catch { setItems(fallbackUpgrades(room, chosen)); setState('done'); }
   };
 
   return (
