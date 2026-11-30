@@ -1,5 +1,5 @@
 import type { Room, Scored, Wall } from '../lib/scoring';
-import { openingSegment, doorSwing, dirVec, deskRect, walkPath } from '../lib/scoring';
+import { openingSegment, doorSwing, dirVec, deskRect, walkPath, wardrobeZones, fixedObstacles } from '../lib/scoring';
 
 interface Props {
   room: Room;
@@ -16,7 +16,7 @@ export default function FloorPlan({ room, layout, highlight, showPath = true }: 
   const f = dirVec(p.angle);
   const chair = layout.chair;
   const path = showPath
-    ? walkPath(room, [deskRect(p), ...layout.placedItems.map(i => ({ c: { x: i.cx, y: i.cy }, f: dirVec(i.angle), r: { x: -dirVec(i.angle).y, y: dirVec(i.angle).x }, hw: i.w / 2, hd: i.d / 2 }))], chair)
+    ? walkPath(room, [deskRect(p), ...fixedObstacles(room), ...layout.placedItems.map(i => ({ c: { x: i.cx, y: i.cy }, f: dirVec(i.angle), r: { x: -dirVec(i.angle).y, y: dirVec(i.angle).x }, hw: i.w / 2, hd: i.d / 2 }))], chair)
     : null;
   const door = openingSegment(room, room.door);
   const sw = doorSwing(room);
@@ -91,6 +91,20 @@ export default function FloorPlan({ room, layout, highlight, showPath = true }: 
       <path d={swingPath} fill="none" stroke="#2C302E" strokeWidth="1.5" strokeDasharray="4 4" />
       <text x={door.center.x} y={door.center.y + (room.door.wall === 'N' ? -12 : room.door.wall === 'S' ? 22 : 4)}
         dx={room.door.wall === 'W' ? -26 : room.door.wall === 'E' ? 26 : 0} textAnchor="middle" className="plan-label">door</text>
+
+      {/* wardrobe (fixed) + the space its doors need */}
+      {(() => {
+        const z = wardrobeZones(room);
+        if (!z) return null;
+        const { body: b, front: fr } = z;
+        return (
+          <g>
+            <rect x={fr.x0} y={fr.y0} width={fr.x1 - fr.x0} height={fr.y1 - fr.y0} fill="#8E7A5A" opacity="0.06" stroke="#8E7A5A" strokeWidth="1" strokeDasharray="4 4" />
+            <rect x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} rx="3" fill="#CDBFA8" stroke="#8E7A5A" strokeWidth="1.5" />
+            <text x={(b.x0 + b.x1) / 2} y={(b.y0 + b.y1) / 2 + 4} textAnchor="middle" className="plan-tiny">wardrobe</text>
+          </g>
+        );
+      })()}
 
       {/* other furniture */}
       {layout.placedItems.map((it, i) => (

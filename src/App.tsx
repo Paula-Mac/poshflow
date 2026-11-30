@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
-  SAMPLE_ROOM, optimise, scoreCurrent,
+  SAMPLE_ROOM, optimise, scoreCurrent, wallLength, wardrobeBlocksDoor,
   type Room, type Wall, type Pos, type Item, type Scored, type Opening,
 } from './lib/scoring';
 import FloorPlan from './components/FloorPlan';
@@ -143,6 +143,8 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
     setR({ ...r, items: r.items.map(i => (i.type === type ? { ...i, [k]: v } : i)) });
 
   const roomOk = r.width >= 180 && r.length >= 180 && r.width <= 1200 && r.length <= 1200;
+  const wardrobeClash = wardrobeBlocksDoor(r);
+  const wardrobeOk = !r.wardrobe || (r.wardrobe.width >= 50 && r.wardrobe.width <= wallLength(r, r.wardrobe.wall));
   const deskOk = r.desk.w >= 60 && r.desk.d >= 40 && r.desk.w <= 300 && r.desk.d <= 150;
 
   return (
@@ -225,6 +227,19 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
               </div>
             );
           })}
+          <div className="furn">
+            <label className="check"><input type="checkbox" checked={!!r.wardrobe}
+              onChange={() => setR({ ...r, wardrobe: r.wardrobe ? null : { wall: 'E', pos: 'middle', width: 180 } })} /> Wardrobe</label>
+            {r.wardrobe && <label>Width<span className="unit"><input type="number" inputMode="decimal" value={show(r.wardrobe.width, small, 0)}
+              onChange={e => setR({ ...r, wardrobe: { ...r.wardrobe!, width: Math.round(+e.target.value * small) } })} />{smallU}</span></label>}
+          </div>
+          {r.wardrobe && <>
+            <p className="hint">Wardrobes stay put — we keep the desk, chair and walkway clear of it and the space its doors need.</p>
+            <OpeningPicker label="Wardrobe" value={r.wardrobe} onChange={o => setR({ ...r, wardrobe: { ...r.wardrobe!, ...o } })} />
+            {wardrobeClash && <p className="warn">The wardrobe would block the door — move it to another wall or position.</p>}
+            {!wardrobeOk && <p className="warn">Wardrobes between 50 cm and the length of the wall work best.</p>}
+            <MiniPlan room={r} />
+          </>}
           <h3>Where is your desk now?</h3>
           <p className="hint">Pick the wall it's pushed against — we'll assume you face that wall.</p>
           <div className="seg four" role="group" aria-label="Current desk wall">
@@ -237,7 +252,7 @@ function Setup({ room, units, setUnits, onDone, onBack }: {
         <button className="btn ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</button>
         {step < 2
           ? <button className="btn primary" disabled={step === 0 && !roomOk} onClick={() => setStep(step + 1)}>Next</button>
-          : <button className="btn primary" disabled={!deskOk} onClick={() => onDone(r)}>Find my best layout</button>}
+          : <button className="btn primary" disabled={!deskOk || wardrobeClash || !wardrobeOk} onClick={() => onDone(r)}>Find my best layout</button>}
       </div>
     </main>
   );
@@ -287,7 +302,7 @@ function Results({ room, setRoom, isSample, session, onEdit, onRooms }: {
     let live = true;
     setAi(null); setAiState('loading');
     callAI<Explain>('explain', {
-      room: { width: room.width, length: room.length, hemisphere: room.hemisphere, door: room.door, windows: room.windows, desk: room.desk },
+      room: { width: room.width, length: room.length, hemisphere: room.hemisphere, door: room.door, windows: room.windows, desk: room.desk, wardrobe: room.wardrobe ?? null },
       current: summarise(current),
       options: options.map(summarise),
       priority: 'daily video calls plus focused work',
@@ -302,7 +317,7 @@ function Results({ room, setRoom, isSample, session, onEdit, onRooms }: {
       <main className="results">
         <section className="card">
           <h2>That room is a tight squeeze</h2>
-          <p>We couldn't fit your desk with a 90 cm chair space and a clear path from the door. Try a narrower desk, or check the room size and door position.</p>
+          <p>We couldn't fit your desk with a 90 cm chair space and a clear path from the door. Try a narrower desk, or check the room size, door position{room.wardrobe ? ' and wardrobe' : ''}.</p>
           <button className="btn primary" onClick={onEdit}>Edit my room</button>
         </section>
       </main>
@@ -384,9 +399,11 @@ function BackdropCheck({ room, chosen, onResult }: { room: Room; chosen: Scored;
   const [res, setRes] = useState<Backdrop | null>(null);
   const [preview, setPreview] = useState('');
   const [err, setErr] = useState('');
+  const [lastFile, setLastFile] = useState<File | null>(null);
 
-  const onFile = async (f: File | undefined) => {
+  const onFile = async (f: File | undefined | null) => {
     if (!f) return;
+    setLastFile(f);
     setState('loading'); setErr('');
     try {
       const img = await shrinkImage(f);
@@ -409,13 +426,17 @@ function BackdropCheck({ room, chosen, onResult }: { room: Room; chosen: Scored;
       <h2>What will your callers see?</h2>
       <p className="hint">Snap the wall that will be behind your chair in the new layout. We'll point out what distracts and what to fix.</p>
       <label className="btn primary file">
-        {state === 'done' ? 'Check another photo' : 'Take or upload a photo'}
-        <input type="file" accept="image/*" capture="environment" onChange={e => onFile(e.target.files?.[0])} />
+        {state === 'done' ? 'Check another photo' : state === 'error' ? 'Use a different photo' : 'Take or upload a photo'}
+        <input type="file" accept="image/*" capture="environment"
+          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; onFile(f); }} />
       </label>
       <p className="micro">🔒 Your photo is only used for this check and is never stored.</p>
       {preview && <img className="preview" src={preview} alt="Your backdrop photo" />}
       {state === 'loading' && <p className="shimmer">Checking what your callers see…</p>}
-      {state === 'error' && <p className="warn">{err}</p>}
+      {state === 'error' && <>
+        <p className="warn">{err}</p>
+        {lastFile && <button className="btn ghost small" onClick={() => onFile(lastFile)}>Try this photo again</button>}
+      </>}
       {state === 'done' && res && (
         <div className="backdrop-res">
           <p className="bd-score"><b>{res.score}</b>/10</p>
@@ -470,7 +491,7 @@ function Upgrades({ room, chosen, backdrop, onHighlight }: { room: Room; chosen:
     setState('loading');
     try {
       const out = await callAI<Upgrade[]>('upgrades', {
-        room: { width: room.width, length: room.length, hemisphere: room.hemisphere, door: room.door, windows: room.windows, items: room.items },
+        room: { width: room.width, length: room.length, hemisphere: room.hemisphere, door: room.door, windows: room.windows, items: room.items, wardrobe: room.wardrobe ?? null },
         layout: summarise(chosen),
         backdrop,
         currency: room.hemisphere === 'southern' ? 'NZD' : 'USD',
